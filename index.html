@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger — Budget Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="grain"></div>
+
+<div class="app">
+
+  <!-- ===== TOP BAR ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">L.</div>
+      <div class="brand-text">
+        <div class="brand-name">LEDGER</div>
+        <div class="brand-tag">Budget Planner — No. 002</div>
+      </div>
+    </div>
+
+    <div class="month-nav">
+      <button id="prevMonth" class="nav-btn" aria-label="Previous month">‹</button>
+      <div class="month-label" id="monthLabel">July 2026</div>
+      <button id="nextMonth" class="nav-btn" aria-label="Next month">›</button>
+    </div>
+
+    <button id="addTxnBtn" class="btn-primary">+ Add entry</button>
+  </header>
+
+  <!-- ===== SUMMARY STRIP ===== -->
+  <section class="summary-strip">
+    <div class="stat-card">
+      <div class="stat-label">Income</div>
+      <div class="stat-value" id="statIncome">0.00</div>
+      <div class="stat-hair"></div>
+      <div class="stat-sub" id="statIncomeCount">0 entries</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Expenses</div>
+      <div class="stat-value" id="statExpense">0.00</div>
+      <div class="stat-hair"></div>
+      <div class="stat-sub" id="statExpenseCount">0 entries</div>
+    </div>
+    <div class="stat-card stat-card--balance" id="balanceCard">
+      <div class="stat-label">Net balance</div>
+      <div class="stat-value" id="statBalance">0.00</div>
+      <div class="stat-hair"></div>
+      <div class="stat-sub" id="statSavingsRate">— savings rate</div>
+    </div>
+  </section>
+
+  <!-- ===== MAIN GRID ===== -->
+  <main class="main-grid">
+
+    <!-- LEFT: register -->
+    <section class="panel register-panel">
+      <div class="panel-head">
+        <h2>Transaction register</h2>
+        <div class="filter-tabs" id="filterTabs">
+          <button class="tab active" data-filter="all">All</button>
+          <button class="tab" data-filter="income">Income</button>
+          <button class="tab" data-filter="expense">Expense</button>
+        </div>
+      </div>
+
+      <div class="register-table-wrap">
+        <table class="register-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th class="num">Amount</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="registerBody">
+          </tbody>
+        </table>
+        <div class="empty-state" id="emptyState">
+          <div class="empty-mark">—</div>
+          <p>No entries yet this month.<br>Add your first transaction to open the ledger.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: sidebar -->
+    <aside class="sidebar">
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Spending by category</h2>
+        </div>
+        <div id="categoryChart" class="category-chart">
+          <p class="muted-note">Add expenses to see the breakdown.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Budgets</h2>
+          <button id="manageBudgetsBtn" class="link-btn">Manage</button>
+        </div>
+        <div id="budgetList" class="budget-list">
+          <p class="muted-note">No budgets set. Click Manage to set monthly limits.</p>
+        </div>
+      </section>
+
+      <section class="panel panel--insights">
+        <div class="panel-head">
+          <h2>Insights</h2>
+          <span class="badge">Auto-generated</span>
+        </div>
+        <ul id="insightsList" class="insights-list">
+          <li class="muted-note">Insights appear once you log a few transactions.</li>
+        </ul>
+      </section>
+
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    <span>All figures stored locally in your browser. Nothing leaves this device.</span>
+    <div class="footer-actions">
+      <button id="exportBtn" class="link-btn">Export CSV</button>
+      <button id="resetBtn" class="link-btn link-btn--danger">Reset data</button>
+    </div>
+  </footer>
+</div>
+
+<!-- ===== MODAL: Add Transaction ===== -->
+<div class="modal-overlay" id="txnModalOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3 id="txnModalTitle">Add entry</h3>
+      <button class="modal-close" id="txnModalClose" aria-label="Close">×</button>
+    </div>
+
+    <div class="type-toggle" id="typeToggle">
+      <button class="type-btn active" data-type="expense">Expense</button>
+      <button class="type-btn" data-type="income">Income</button>
+    </div>
+
+    <form id="txnForm">
+      <input type="hidden" id="txnId">
+      <div class="field">
+        <label for="txnAmount">Amount</label>
+        <input type="number" id="txnAmount" step="0.01" min="0" placeholder="0.00" required>
+      </div>
+      <div class="field">
+        <label for="txnDesc">Description</label>
+        <input type="text" id="txnDesc" placeholder="e.g. Grocery run" required>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="txnCategory">Category</label>
+          <select id="txnCategory"></select>
+        </div>
+        <div class="field">
+          <label for="txnDate">Date</label>
+          <input type="date" id="txnDate" required>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="txnDeleteBtn" style="display:none;">Delete</button>
+        <button type="submit" class="btn-primary">Save entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== MODAL: Manage Budgets ===== -->
+<div class="modal-overlay" id="budgetModalOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>Monthly budgets</h3>
+      <button class="modal-close" id="budgetModalClose" aria-label="Close">×</button>
+    </div>
+    <p class="modal-sub">Set a monthly limit per category. Ledger flags entries once you cross it.</p>
+    <div id="budgetForm" class="budget-form"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-primary" id="saveBudgetsBtn">Save budgets</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
